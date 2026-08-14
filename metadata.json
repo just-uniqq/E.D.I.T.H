@@ -1,0 +1,6 @@
+{
+  "name": "E.D.I.T.H. - J.A.R.V.I.S. Core HUD",
+  "description": "Futuristic AI voice assistant and smart home command interface running E.D.I.T.H. under the G.J.V Protocol.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

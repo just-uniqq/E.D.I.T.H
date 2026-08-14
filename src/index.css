@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+@layer base {
+  :root,
+  [data-theme="cyan"] {
+    --theme-primary: #00f0ff;
+    --theme-primary-rgb: 0, 240, 255;
+    --theme-primary-dim: #0096a6;
+    --theme-secondary: #0284c7;
+    --theme-glow: rgba(0, 240, 255, 0.45);
+    --theme-surface: #071424;
+    --theme-surface-glass: rgba(8, 20, 36, 0.82);
+    --theme-border: rgba(0, 240, 255, 0.22);
+    --theme-border-active: rgba(0, 240, 255, 0.75);
+  }
+
+  [data-theme="orange"] {
+    --theme-primary: #ff7700;
+    --theme-primary-rgb: 255, 119, 0;
+    --theme-primary-dim: #c75600;
+    --theme-secondary: #993800;
+    --theme-glow: rgba(255, 119, 0, 0.45);
+    --theme-surface: #140a04;
+    --theme-surface-glass: rgba(24, 13, 5, 0.82);
+    --theme-border: rgba(255, 119, 0, 0.22);
+    --theme-border-active: rgba(255, 119, 0, 0.75);
+  }
+
+  [data-theme="crimson"] {
+    --theme-primary: #ff2a5f;
+    --theme-primary-rgb: 255, 42, 95;
+    --theme-primary-dim: #b30030;
+    --theme-secondary: #ff8c00;
+    --theme-glow: rgba(255, 42, 95, 0.4);
+    --theme-surface: #1a080d;
+    --theme-surface-glass: rgba(30, 10, 16, 0.8);
+    --theme-border: rgba(255, 42, 95, 0.22);
+    --theme-border-active: rgba(255, 42, 95, 0.7);
+  }
+
+  [data-theme="stealth"] {
+    --theme-primary: #38bdf8;
+    --theme-primary-rgb: 56, 189, 248;
+    --theme-primary-dim: #0284c7;
+    --theme-secondary: #64748b;
+    --theme-glow: rgba(56, 189, 248, 0.35);
+    --theme-surface: #0c121e;
+    --theme-surface-glass: rgba(15, 23, 42, 0.8);
+    --theme-border: rgba(148, 163, 184, 0.2);
+    --theme-border-active: rgba(56, 189, 248, 0.6);
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #030712;
+    color: #f0f6fc;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-heading {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  }
+}
+
+/* Custom HUD background scanlines & grids */
+.hud-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(var(--theme-primary-rgb), 0.035) 4px
+  );
+}
+
+.hud-grid {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(var(--theme-primary-rgb), 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--theme-primary-rgb), 0.04) 1px, transparent 1px);
+}
+
+.hud-radial-glow {
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(var(--theme-primary-rgb), 0.15) 0%,
+    rgba(var(--theme-primary-rgb), 0.04) 45%,
+    transparent 70%
+  );
+}
+
+.hud-panel {
+  background: var(--theme-surface-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--theme-border);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.hud-panel-active {
+  border-color: var(--theme-border-active);
+  box-shadow: 0 0 20px var(--theme-glow), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+}
+
+.hud-glow-text {
+  text-shadow: 0 0 12px var(--theme-glow), 0 0 24px rgba(var(--theme-primary-rgb), 0.2);
+}
+
+.hud-glow-border {
+  box-shadow: 0 0 15px var(--theme-glow);
+}
+
+/* Arc Reactor and Orb Animations */
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spin-reverse-slow {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+    box-shadow: 0 0 25px var(--theme-glow);
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+    box-shadow: 0 0 45px var(--theme-glow), 0 0 70px rgba(var(--theme-primary-rgb), 0.25);
+  }
+}
+
+@keyframes scan-line {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(1000%); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
+}
+
+.animate-spin-reverse-slow {
+  animation: spin-reverse-slow 25s linear infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+/* Custom Scrollbar for HUD */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(5, 7, 10, 0.8);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(var(--theme-primary-rgb), 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--theme-primary-rgb), 0.6);
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth scroll for all scrollable areas */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Chat message animation */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.25s ease-out forwards;
+}
