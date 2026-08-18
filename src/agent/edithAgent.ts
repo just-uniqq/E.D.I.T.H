@@ -344,9 +344,20 @@ export class EdithAgentCore {
         const devList = currentDevices.map(d => d.name).join(', ') || 'Living Room Lights, Bedroom AC, Front Door, Smart TV, Arc Reactor Hub';
         const autoList = currentAutomations.map(a => a.title).join(', ') || 'Good Morning, Good Night, Leaving Home';
 
-        const prompt = `You are E.D.I.T.H., Tony Stark's personal AI assistant. User says: "${promptText}".
+        const prompt = `You are E.D.I.T.H., Tony Stark's personal AI assistant.
+User says: "${promptText}".
 Known devices: ${devList}. Known automations: ${autoList}.
-Respond ONLY with JSON: { "reply": "...", "actions": [ { "type": "...", "target": "...", "value": ... } ] }`;
+
+INSTRUCTIONS:
+- The user may speak fluently, informally, clumsily, with typos, or in Hinglish (e.g. "chalo smart home", "bhai light band kar de", "open settings", "ac on").
+- Understand free-form intent and map to appropriate actions:
+  - Navigation: { "type": "navigate", "target": "jarvis" | "smarthome" | "devices" | "automations" | "activity" | "settings" }
+  - Device toggle: { "type": "device_toggle", "target": "device name", "value": true|false }
+  - Device toggle all: { "type": "device_toggle_all", "value": true|false }
+  - Automation run: { "type": "automation_run", "target": "automation name" }
+  - Theme change: { "type": "theme_change", "target": "cyan" | "orange" | "crimson" | "stealth" }
+- Speak warmly and address user as "sir".
+- Return ONLY valid JSON: { "reply": "...", "actions": [ ... ] }`;
 
         for (const modelName of ["gemini-2.0-flash", "gemini-1.5-flash"]) {
           try {
@@ -626,12 +637,33 @@ Respond ONLY with JSON: { "reply": "...", "actions": [ { "type": "...", "target"
     if (serverResponse?.reply) {
       finalReply = serverResponse.reply;
     } else if (successSummaries.length > 0) {
-      finalReply = `Right away, sir. ${successSummaries.join(', ')}.`;
+      const summaryText = successSummaries.join(', ');
+      if (summaryText.includes('smarthome')) finalReply = "Navigating to your Smart Home dashboard, sir.";
+      else if (summaryText.includes('devices')) finalReply = "Opening device management portal, sir.";
+      else if (summaryText.includes('automations')) finalReply = "Opening system routines and automations, sir.";
+      else if (summaryText.includes('activity')) finalReply = "Displaying real-time activity logs, sir.";
+      else if (summaryText.includes('settings')) finalReply = "Opening system configuration, sir.";
+      else if (summaryText.includes('jarvis')) finalReply = "Returning to core holographic matrix, sir.";
+      else finalReply = `Right away, sir. ${summaryText}.`;
+
       if (failureSummaries.length > 0) finalReply += ` However, ${failureSummaries.join(', ')}.`;
     } else if (failureSummaries.length > 0) {
       finalReply = `I encountered an issue, sir: ${failureSummaries.join(', ')}.`;
     } else {
-      finalReply = 'At your service, sir.';
+      const lowerPrompt = promptText.toLowerCase().trim();
+      if (lowerPrompt.includes('who are you') || lowerPrompt.includes('what is your name') || lowerPrompt.includes('who made') || lowerPrompt.includes('who built')) {
+        finalReply = "I am E.D.I.T.H.—Even Dead, I'm The Hero. Created by Tony Stark to manage and protect your tactical compound, sir.";
+      } else if (lowerPrompt.includes('how are you') || lowerPrompt.includes('status') || lowerPrompt.includes('how do you do')) {
+        finalReply = "All quantum core parameters nominal, sir. Tactical telemetry operating at peak efficiency.";
+      } else if (lowerPrompt.includes('thank') || lowerPrompt.includes('shukriya') || lowerPrompt.includes('dhanyawad')) {
+        finalReply = "Always a pleasure to serve you, sir.";
+      } else if (lowerPrompt.includes('hello') || lowerPrompt.includes('hi') || lowerPrompt.includes('hey') || lowerPrompt.includes('namaste')) {
+        finalReply = "At your service, sir. How may I assist your compound today?";
+      } else if (lowerPrompt.includes('what can you do') || lowerPrompt.includes('help') || lowerPrompt.includes('feature')) {
+        finalReply = "I manage all compound peripherals, climate controls, defense protocols, automations, and visual aesthetics, sir. Simply tell me what you need.";
+      } else {
+        finalReply = `Understood, sir. Processing: "${promptText}". All systems operational and standing by.`;
+      }
     }
 
     return { spokenReply: finalReply, displayText: finalReply, stepsExecuted };
