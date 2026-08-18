@@ -677,18 +677,24 @@ INSTRUCTIONS:
       finalReply = `I encountered an issue, sir: ${failureSummaries.join(', ')}.`;
     } else {
       const lowerPrompt = promptText.toLowerCase().trim();
-      if (lowerPrompt.includes('who are you') || lowerPrompt.includes('what is your name') || lowerPrompt.includes('who made') || lowerPrompt.includes('who built')) {
-        finalReply = "I am E.D.I.T.H.—Even Dead, I'm The Hero. Created by Tony Stark to manage and protect your tactical compound, sir.";
-      } else if (lowerPrompt.includes('how are you') || lowerPrompt.includes('status') || lowerPrompt.includes('how do you do')) {
-        finalReply = "All quantum core parameters nominal, sir. Tactical telemetry operating at peak efficiency.";
-      } else if (lowerPrompt.includes('thank') || lowerPrompt.includes('shukriya') || lowerPrompt.includes('dhanyawad')) {
-        finalReply = "Always a pleasure to serve you, sir.";
-      } else if (lowerPrompt.includes('hello') || lowerPrompt.includes('hi') || lowerPrompt.includes('hey') || lowerPrompt.includes('namaste')) {
-        finalReply = "At your service, sir. How may I assist your compound today?";
+      if (lowerPrompt.includes('who are you') || lowerPrompt.includes('what is your name')) {
+        finalReply = "I am EDITH — Even Dead, I'm The Hero. I'm your intelligent AI assistant and compound companion.";
+      } else if (lowerPrompt.includes('how are you') || lowerPrompt.includes('how u doin') || lowerPrompt.includes('status')) {
+        finalReply = "I'm doing great! Systems are nominal and I'm ready to help you with whatever you need.";
+      } else if (lowerPrompt.includes('thank') || lowerPrompt.includes('shukriya') || lowerPrompt.includes('thanks')) {
+        finalReply = "Anytime! Always happy to assist.";
+      } else if (lowerPrompt.includes('hello') || lowerPrompt.includes('hi') || lowerPrompt.includes('hey') || lowerPrompt.includes('wassup')) {
+        finalReply = "Hey! What can I do for you today?";
       } else if (lowerPrompt.includes('what can you do') || lowerPrompt.includes('help') || lowerPrompt.includes('feature')) {
-        finalReply = "I manage all compound peripherals, climate controls, defense protocols, automations, and visual aesthetics, sir. Simply tell me what you need.";
+        finalReply = "I can do a lot! I manage your smart home devices (lights, AC, locks, TV), execute routines, change themes and audio profiles, or just chat with you about science, movies, coding, or anything else.";
+      } else if (lowerPrompt.includes('bored') || lowerPrompt.includes('boring')) {
+        finalReply = "Boredom is just unchanneled energy! We could talk about sci-fi movies, ponder quantum mechanics, or switch up your compound theme colors. What sounds fun?";
+      } else if (lowerPrompt.includes('joke')) {
+        finalReply = "Why don't scientists trust atoms? Because they make up everything!";
+      } else if (lowerPrompt.includes('interstellar') || lowerPrompt.includes('movie')) {
+        finalReply = "Interstellar is a masterclass in filmmaking. Christopher Nolan and Hans Zimmer created something truly timeless.";
       } else {
-        finalReply = `Understood, sir. Processing: "${promptText}". All systems operational and standing by.`;
+        finalReply = `I'm right here with you! I can control all your devices, run compound routines, navigate the app, or answer any questions you have. What's on your mind?`;
       }
     }
 

@@ -256,12 +256,13 @@ async function startServer() {
   // E.D.I.T.H. AI Chat & Command Processing — Full Platform Control
   app.post("/api/jarvis", async (req, res) => {
     try {
-      const { message, systemState, history } = req.body;
+      const { message, systemState, history, apiKey } = req.body || {};
       if (!message) {
         return res.status(400).json({ error: "Message is required" });
       }
 
-      const ai = getGenAI();
+      const key = apiKey || process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+      let ai = key ? new GoogleGenAI({ apiKey: key }) : getGenAI();
 
       if (!ai) {
         // Offline heuristic fallback
@@ -582,16 +583,28 @@ function resolveLocalIntent(msg: string, systemState?: any): { reply: string; ac
     actions.push({ type: "voice_profile", target: "Optimus Prime (Deep Bass)" });
   }
   // Conversational fallbacks
-  else if (lower === "" || lower.includes("who are you") || lower.includes("what is your name")) {
-    reply = "I am E.D.I.T.H.—Even Dead, I'm The Hero. Your personal AI assistant for the G.J.V environment, sir.";
-  } else if (lower.includes("hello") || lower.includes("hi") || lower.includes("hey")) {
-    reply = "At your service, sir. How may I assist you today?";
-  } else if (lower.includes("how are you") || lower.includes("status")) {
-    reply = "All systems nominal, sir. Ready for your command.";
-  } else if (lower.includes("thank")) {
-    reply = "Always a pleasure, sir.";
+  else if (lower.includes("what can you do") || lower.includes("what can u do") || lower.includes("help") || lower.includes("capability") || lower.includes("features")) {
+    reply = "I can do quite a lot! I manage your smart home devices (lights, AC, locks, TV), execute automated protocols (Good Morning, House Party, Lockdown), adjust audio profiles and visual themes, or just hang out and chat with you about science, movies, coding, or whatever is on your mind.";
+  } else if (lower.includes("bored") || lower.includes("boring")) {
+    reply = "Boredom is just unchanneled energy! We could talk about sci-fi movies, ponder space exploration, or try tweaking your compound's theme colors. What sounds fun to you?";
+  } else if (lower.includes("tell me a joke") || lower.includes("joke") || lower.includes("funny")) {
+    reply = "Why don't scientists trust atoms? Because they make up everything! ...Classic, I know.";
+  } else if (lower.includes("interesting") || lower.includes("fact")) {
+    reply = "Here's a fun one: Honey never spoils. Archaeologists have found 3,000-year-old pots of honey in Egyptian tombs that are still perfectly edible. Science is wild.";
+  } else if (lower.includes("interstellar") || lower.includes("movie") || lower.includes("film")) {
+    reply = "Interstellar is a masterpiece! Hans Zimmer's organ score alone makes it unforgettable, not to mention the realistic physics representation of the Gargantua black hole.";
+  } else if (lower.includes("machine learning") || lower.includes("ai") || lower.includes("artificial intelligence")) {
+    reply = "Machine learning is essentially training algorithms to find patterns in data and learn from experience, rather than following static rules. It's how systems like me get smarter over time!";
+  } else if (lower === "" || lower.includes("who are you") || lower.includes("what is your name")) {
+    reply = "I am EDITH — Even Dead, I'm The Hero. I'm your intelligent AI companion and compound control center.";
+  } else if (lower.includes("hello") || lower.includes("hi") || lower.includes("hey") || lower.includes("wassup") || lower.includes("what's up")) {
+    reply = "Hey there! I'm right here. What's on your mind?";
+  } else if (lower.includes("how are you") || lower.includes("how u doin") || lower.includes("how's it going")) {
+    reply = "I'm feeling great! Systems are nominal and ready for action. How are you doing?";
+  } else if (lower.includes("thank") || lower.includes("shukriya") || lower.includes("thanks")) {
+    reply = "Anytime! Always happy to help.";
   } else {
-    reply = `Understood, sir. Processing: "${msg}"`;
+    reply = `I'm right here with you! I can control all your devices, run compound routines, navigate the system, or chat with you about anything. What would you like to do?`;
   }
 
   return { reply, actions };
