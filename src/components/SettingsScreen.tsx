@@ -207,6 +207,30 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 />
               </div>
 
+              {/* Field: Gemini API Key */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[#7e96b8] tracking-wider uppercase text-[11px]">
+                    Google Gemini API Key (For AI Reasoning)
+                  </label>
+                  <span className="text-[10px] text-[var(--theme-primary)] font-mono">OPTIONAL</span>
+                </div>
+                <input
+                  type="password"
+                  placeholder="AIzaSy... (Paste Gemini API key here if needed)"
+                  value={formData.geminiApiKey || ''}
+                  onChange={(e) => {
+                    const k = e.target.value;
+                    setFormData({ ...formData, geminiApiKey: k });
+                    if (typeof window !== 'undefined') (window as any).__GEMINI_API_KEY__ = k;
+                  }}
+                  className="w-full px-3.5 py-2 rounded-lg bg-black/40 border border-[var(--theme-border)] text-white focus:outline-none focus:border-[var(--theme-primary)] transition-colors"
+                />
+                <p className="text-[10px] text-[#5c7291] mt-1">
+                  Enables live Gemini 2.0 AI model reasoning for custom natural language queries.
+                </p>
+              </div>
+
               {/* Field 2: Voice Profile Selector & Preview Button */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">

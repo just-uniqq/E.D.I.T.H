@@ -228,6 +228,7 @@ export const INITIAL_CONFIG: SystemConfig = {
   ],
   soundEffectsEnabled: true,
   demoMode: false,
+  geminiApiKey: '',
 };
 
 export const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [

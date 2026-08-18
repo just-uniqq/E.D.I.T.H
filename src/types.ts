@@ -65,6 +65,7 @@ export interface SystemConfig {
   }>;
   soundEffectsEnabled: boolean;
   demoMode: boolean;
+  geminiApiKey?: string;
 }
 
 export interface ActivityLog {

@@ -164,8 +164,30 @@ export class EdithAgentCore {
 
   public parsePromptToToolCalls(promptText: string, devices: Device[] = []): ToolCall[] {
     const raw = promptText.trim();
+    const fullLower = raw.toLowerCase().trim();
+
+    // 1. Direct Regex Matchers for fast, bulletproof navigation & actions
+    if (/smart\s*home|smarthome|chalo|control\s*panel|room\s*overview|home\s*screen/i.test(fullLower)) {
+      return [{ toolName: 'navigate_to', args: { target: 'smarthome' } }];
+    }
+    if (/\b(device|devices|peripheral|peripherals|gadget|hardware)\b/i.test(fullLower) && !/\b(add|new|register|delete|remove)\b/i.test(fullLower)) {
+      return [{ toolName: 'navigate_to', args: { target: 'devices' } }];
+    }
+    if (/\b(automation|automations|routine|routines|protocol|protocols)\b/i.test(fullLower) && !/\b(add|new|create|make)\b/i.test(fullLower)) {
+      return [{ toolName: 'navigate_to', args: { target: 'automations' } }];
+    }
+    if (/\b(activity|log|logs|history|telemetry|audit)\b/i.test(fullLower) && !/\b(clear|delete|wipe|purge)\b/i.test(fullLower)) {
+      return [{ toolName: 'navigate_to', args: { target: 'activity' } }];
+    }
+    if (/\b(setting|settings|config|configuration|preference|preferences|option|options)\b/i.test(fullLower)) {
+      return [{ toolName: 'navigate_to', args: { target: 'settings' } }];
+    }
+    if (/\b(hud|main|jarvis|sphere|core)\b/i.test(fullLower) && !/\b(smart home|smarthome)\b/i.test(fullLower)) {
+      return [{ toolName: 'navigate_to', args: { target: 'jarvis' } }];
+    }
+
     const lower = raw.toLowerCase()
-      .replace(/^\s*(hey|okay|hi|hello|please|kindly|can you|could you|would you|i want you to|i need you to)\s*/i, '')
+      .replace(/^\s*(hey|okay|hi|hello|please|kindly|can you|could you|would you|i want you to|i need you to|open|go to|show|launch|start|switch to)\s*/i, '')
       .replace(/^\s*(edith|edit|edited|edit it|edition|e\.d\.i\.t\.h\.?)\s*/i, '')
       .trim();
 
@@ -279,7 +301,7 @@ export class EdithAgentCore {
 
     // 1. Send to backend (Gemini AI) or execute direct client AI if server fails
     let serverResponse: any = null;
-    const clientKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY) || (typeof window !== 'undefined' && (window as any).__GEMINI_API_KEY__);
+    const clientKey = currentConfig.geminiApiKey || (import.meta as any).env?.VITE_GEMINI_API_KEY || (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY) || (typeof window !== 'undefined' && (window as any).__GEMINI_API_KEY__);
 
     try {
       const controller = new AbortController();
