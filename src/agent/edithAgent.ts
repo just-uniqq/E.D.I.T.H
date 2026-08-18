@@ -1,5 +1,6 @@
 import { Device, Automation, SystemConfig, NavigationTab, ThemeMode, ActivityLog } from '../types';
 import { deviceAdapterRegistry, CommandExecutionResult } from '../adapters/deviceAdapter';
+import { GoogleGenAI } from '@google/genai';
 
 export interface ToolCall {
   toolName: string;
@@ -276,8 +277,10 @@ export class EdithAgentCore {
     const currentAutomations = this.callbacks.getAutomations();
     const currentConfig = this.callbacks.getConfig();
 
-    // 1. Send to backend (Gemini AI)
+    // 1. Send to backend (Gemini AI) or execute direct client AI if server fails
     let serverResponse: any = null;
+    const clientKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || (typeof process !== 'undefined' && process.env?.GEMINI_API_KEY) || (typeof window !== 'undefined' && (window as any).__GEMINI_API_KEY__);
+
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout for full AI reasoning
@@ -288,6 +291,7 @@ export class EdithAgentCore {
         signal: controller.signal,
         body: JSON.stringify({
           message: promptText,
+          apiKey: clientKey,
           systemState: {
             devicesCount: currentDevices.length,
             onlineCount: currentDevices.filter(d => d.isOnline).length,
@@ -308,7 +312,39 @@ export class EdithAgentCore {
       clearTimeout(timeoutId);
       if (res.ok) serverResponse = await res.json();
     } catch {
-      // Timeout or network failure → fall through to local NLP
+      // Server call failed or timed out
+    }
+
+    // Direct Client AI Fallback if server call returned nothing and clientKey is present
+    if (!serverResponse && clientKey) {
+      try {
+        const ai = new GoogleGenAI({ apiKey: clientKey });
+        const devList = currentDevices.map(d => d.name).join(', ') || 'Living Room Lights, Bedroom AC, Front Door, Smart TV, Arc Reactor Hub';
+        const autoList = currentAutomations.map(a => a.title).join(', ') || 'Good Morning, Good Night, Leaving Home';
+
+        const prompt = `You are E.D.I.T.H., Tony Stark's personal AI assistant. User says: "${promptText}".
+Known devices: ${devList}. Known automations: ${autoList}.
+Respond ONLY with JSON: { "reply": "...", "actions": [ { "type": "...", "target": "...", "value": ... } ] }`;
+
+        for (const modelName of ["gemini-2.0-flash", "gemini-1.5-flash"]) {
+          try {
+            const resp = await ai.models.generateContent({
+              model: modelName,
+              contents: prompt,
+              config: { responseMimeType: "application/json", temperature: 0.65 },
+            });
+            if (resp?.text) {
+              const parsed = JSON.parse(resp.text.trim());
+              serverResponse = { reply: parsed.reply, actions: parsed.actions || [] };
+              break;
+            }
+          } catch (mErr) {
+            console.warn(`Direct client Gemini model ${modelName} error:`, mErr);
+          }
+        }
+      } catch (clientErr) {
+        console.warn("Direct client Gemini execution error:", clientErr);
+      }
     }
 
     // 2. Determine tool calls from server response OR local NLP
