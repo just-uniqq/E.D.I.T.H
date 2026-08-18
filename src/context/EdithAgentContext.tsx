@@ -215,6 +215,7 @@ export const EdithAgentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [systemConfig]);
 
   const startListening = useCallback(() => {
+    hudAudio.cancelSpeech();
     hudAudio.playActivation();
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
@@ -313,6 +314,7 @@ export const EdithAgentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const handleExecutePrompt = async (promptText: string): Promise<string> => {
     if (!promptText.trim()) return '';
 
+    hudAudio.cancelSpeech();
     hudAudio.playBeep(980, 0.06);
     setSphereState('PROCESSING');
 
@@ -326,7 +328,7 @@ export const EdithAgentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     try {
 
-      const response = await edithAgent.processCommand(promptText);
+      const response = await edithAgent.processCommand(promptText, messages);
 
       if (response.requiresConfirmation) {
         setPendingConfirmation(response.requiresConfirmation);

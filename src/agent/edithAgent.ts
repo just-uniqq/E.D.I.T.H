@@ -155,6 +155,27 @@ const INTENT_LIBRARY: IntentDef[] = [
   { toolName: 'clear_activity_logs', argsBuilder: () => ({}), signals: [['clear', 'delete', 'wipe', 'erase', 'purge', 'remove'], ['log', 'history', 'event', 'activity', 'record']] },
 ];
 
+function resolvePronounTarget(phrase: string, history: any[], devices: Device[]): string {
+  const lower = phrase.toLowerCase();
+  const pronouns = ['it', 'them', 'that', 'this', 'those', 'there', 'the one'];
+  const hasPronoun = pronouns.some(p => new RegExp(`\\b${p}\\b`, 'i').test(lower));
+  if (hasPronoun && history.length > 0) {
+    const reversedHistory = [...history].reverse();
+    for (const msg of reversedHistory) {
+      const txt = (msg.text || '').toLowerCase();
+      for (const d of devices) {
+        if (txt.includes(d.name.toLowerCase())) {
+          return d.name;
+        }
+      }
+    }
+  }
+  if (lower.includes('temp') || lower.includes('degree') || lower.includes('cool') || lower.includes('warm') || lower.includes('ac') || lower.includes('climate')) {
+    return 'Bedroom AC';
+  }
+  return 'Living Room Lights';
+}
+
 export class EdithAgentCore {
   private callbacks: EdithAgentCallbacks | null = null;
 
@@ -162,7 +183,7 @@ export class EdithAgentCore {
     this.callbacks = callbacks;
   }
 
-  public parsePromptToToolCalls(promptText: string, devices: Device[] = []): ToolCall[] {
+  public parsePromptToToolCalls(promptText: string, devices: Device[] = [], history: any[] = []): ToolCall[] {
     const raw = promptText.trim();
     const fullLower = raw.toLowerCase().trim();
 
@@ -207,16 +228,14 @@ export class EdithAgentCore {
 
       if (bestIntent && bestScore > 0) {
         const args = bestIntent.argsBuilder(phrase);
-        if ((bestIntent.toolName === 'turn_device_on' || bestIntent.toolName === 'turn_device_off') && args.deviceName !== '__all__') {
-          const resolved = findDeviceName(phrase, devices);
-          if (resolved) args.deviceName = resolved;
-          else {
-            if (phrase.includes('light') || phrase.includes('lamp')) args.deviceName = 'Living Room Lights';
-            else if (phrase.includes('ac') || phrase.includes('climate') || phrase.includes('cool')) args.deviceName = 'Bedroom AC';
-            else if (phrase.includes('tv') || phrase.includes('media') || phrase.includes('screen')) args.deviceName = 'Smart TV';
-            else if (phrase.includes('reactor') || phrase.includes('arc')) args.deviceName = 'Arc Reactor Hub';
-            else args.deviceName = 'Living Room Lights';
+        if (bestIntent.toolName === 'turn_device_on' || bestIntent.toolName === 'turn_device_off') {
+          if (args.deviceName !== '__all__') {
+            const resolved = findDeviceName(phrase, devices) || resolvePronounTarget(phrase, history, devices);
+            args.deviceName = resolved;
           }
+        } else if (bestIntent.toolName === 'set_device_value') {
+          const resolved = findDeviceName(phrase, devices) || resolvePronounTarget(phrase, history, devices);
+          args.deviceName = resolved;
         }
         toolCalls.push({ toolName: bestIntent.toolName, args });
       }
@@ -290,7 +309,7 @@ export class EdithAgentCore {
     }
   }
 
-  public async processCommand(promptText: string): Promise<AgentExecutionResponse> {
+  public async processCommand(promptText: string, history: any[] = []): Promise<AgentExecutionResponse> {
     if (!this.callbacks) {
       return { spokenReply: 'System callbacks not initialized, sir.', displayText: 'System callbacks not initialized.', stepsExecuted: [] };
     }
@@ -314,6 +333,7 @@ export class EdithAgentCore {
         body: JSON.stringify({
           message: promptText,
           apiKey: clientKey,
+          history: history.slice(-10).map((h: any) => ({ sender: h.sender, text: h.text })),
           systemState: {
             devicesCount: currentDevices.length,
             onlineCount: currentDevices.filter(d => d.isOnline).length,
@@ -327,6 +347,7 @@ export class EdithAgentCore {
               assistantName: currentConfig.assistantName,
               handsFreeMode: currentConfig.handsFreeMode,
               soundEffectsEnabled: currentConfig.soundEffectsEnabled,
+              responseStyle: currentConfig.responseStyle,
             },
           },
         }),
@@ -343,20 +364,25 @@ export class EdithAgentCore {
         const ai = new GoogleGenAI({ apiKey: clientKey });
         const devList = currentDevices.map(d => d.name).join(', ') || 'Living Room Lights, Bedroom AC, Front Door, Smart TV, Arc Reactor Hub';
         const autoList = currentAutomations.map(a => a.title).join(', ') || 'Good Morning, Good Night, Leaving Home';
+        const historyText = history.slice(-6).map((h: any) => `${h.sender === 'user' ? 'User' : 'EDITH'}: ${h.text}`).join('\n');
 
-        const prompt = `You are E.D.I.T.H., Tony Stark's personal AI assistant.
-User says: "${promptText}".
-Known devices: ${devList}. Known automations: ${autoList}.
+        const prompt = `You are EDITH, a friendly, intelligent, natural personal AI companion.
+USER INPUT: "${promptText}"
+
+RECENT HISTORY:
+${historyText}
+
+KNOWN DEVICES: ${devList}. KNOWN AUTOMATIONS: ${autoList}.
 
 INSTRUCTIONS:
-- The user may speak fluently, informally, clumsily, with typos, or in Hinglish (e.g. "chalo smart home", "bhai light band kar de", "open settings", "ac on").
-- Understand free-form intent and map to appropriate actions:
+- MODE A (CONVERSATION): For greetings, questions, movie talk, jokes, coding help, explanations, chat naturally like ChatGPT or Grok. Set actions: [].
+- MODE B (ACTION): If user asks for an action ("turn on lights", "open settings", "set temperature to 24"), select tools and reply warmly.
   - Navigation: { "type": "navigate", "target": "jarvis" | "smarthome" | "devices" | "automations" | "activity" | "settings" }
   - Device toggle: { "type": "device_toggle", "target": "device name", "value": true|false }
-  - Device toggle all: { "type": "device_toggle_all", "value": true|false }
+  - Device set: { "type": "device_set", "target": "device name", "value": number }
   - Automation run: { "type": "automation_run", "target": "automation name" }
   - Theme change: { "type": "theme_change", "target": "cyan" | "orange" | "crimson" | "stealth" }
-- Speak warmly and address user as "sir".
+- Resolve pronouns ("it", "them", "that") using RECENT HISTORY.
 - Return ONLY valid JSON: { "reply": "...", "actions": [ ... ] }`;
 
         for (const modelName of ["gemini-2.0-flash", "gemini-1.5-flash"]) {
